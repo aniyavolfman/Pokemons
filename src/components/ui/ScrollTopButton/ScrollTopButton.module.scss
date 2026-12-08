@@ -14,7 +14,7 @@
   padding: 0 $space-md;
   font: inherit;
   font-weight: $font-weight-bold;
-  color: $color-surface;
+  color: $color-on-accent;
   background-color: $color-accent;
   border: 0;
   border-radius: 999px;
@@ -55,13 +55,13 @@
   100% {
     box-shadow:
       0 4px 12px $color-shadow-hover,
-      0 0 0 0 rgba($color-accent, 0.45);
+      0 0 0 0 $color-accent-glow;
   }
 
   50% {
     box-shadow:
       0 4px 12px $color-shadow-hover,
-      0 0 18px 6px rgba($color-accent, 0.45);
+      0 0 18px 6px $color-accent-glow;
   }
 }
 

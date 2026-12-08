@@ -1,0 +1,31 @@
+// Color palettes for the light and dark themes.
+// `data-theme` on <html> is set by src/utils/theme.ts and the inline script in index.html.
+:root {
+  color-scheme: light;
+  --color-bg: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-text: #1f2433;
+  --color-text-muted: #6b7280;
+  --color-accent: #ef5350;
+  --color-accent-soft: #fde2e1;
+  --color-accent-glow: rgba(239, 83, 80, 0.45);
+  --color-on-accent: #ffffff;
+  --color-border: #8b93a1;
+  --color-shadow: rgba(31, 36, 51, 0.08);
+  --color-shadow-hover: rgba(31, 36, 51, 0.16);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #12151f;
+  --color-surface: #1c2130;
+  --color-text: #e6e8ef;
+  --color-text-muted: #9aa3b2;
+  --color-accent: #ef5350;
+  --color-accent-soft: #4a2326;
+  --color-accent-glow: rgba(239, 83, 80, 0.45);
+  --color-on-accent: #ffffff;
+  --color-border: #6b7489;
+  --color-shadow: rgba(0, 0, 0, 0.4);
+  --color-shadow-hover: rgba(0, 0, 0, 0.6);
+}

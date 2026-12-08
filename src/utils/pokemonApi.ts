@@ -1,5 +1,12 @@
-import type { Pokemon, PokemonListResponse, PokemonPage } from '../types/pokemon';
+import type {
+  Pokemon,
+  PokemonDetails,
+  PokemonDetailsResponse,
+  PokemonListResponse,
+  PokemonPage,
+} from '../types/pokemon';
 import { httpError, invalidResponseError, networkError } from './pokemonApiError';
+import { toPokemonDetails } from './pokemonDetails';
 import { getArtworkUrl, getIdFromUrl } from './pokemonId';
 
 const API_BASE_URL = 'https://pokeapi.co/api/v2';
@@ -11,6 +18,16 @@ const isListResponse = (data: unknown): data is PokemonListResponse => {
   if (typeof data !== 'object' || data === null) return false;
   const { count, results } = data as Partial<PokemonListResponse>;
   return typeof count === 'number' && Array.isArray(results);
+};
+
+const isDetailsResponse = (data: unknown): data is PokemonDetailsResponse => {
+  if (typeof data !== 'object' || data === null) return false;
+  const { id, name, types, abilities, stats, moves } = data as Partial<PokemonDetailsResponse>;
+  return (
+    typeof id === 'number' &&
+    typeof name === 'string' &&
+    [types, abilities, stats, moves].every(Array.isArray)
+  );
 };
 
 const request = async (url: string, signal?: AbortSignal): Promise<Response> => {
@@ -68,4 +85,19 @@ export const fetchAllPokemons = async (signal?: AbortSignal): Promise<Pokemon[]>
   if (!isListResponse(data)) throw invalidResponseError();
 
   return toPokemons(data);
+};
+
+/** Loads the details of one Pokémon for the details modal. */
+export const fetchPokemonDetails = async (
+  id: number,
+  signal?: AbortSignal,
+): Promise<PokemonDetails> => {
+  const response = await request(`${API_BASE_URL}/pokemon/${id}`, signal);
+
+  if (!response.ok) throw httpError(response.status);
+
+  const data = await readJson(response);
+  if (!isDetailsResponse(data)) throw invalidResponseError();
+
+  return toPokemonDetails(data);
 };

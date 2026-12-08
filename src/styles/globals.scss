@@ -36,6 +36,11 @@ textarea {
   font-family: inherit;
 }
 
+// The page does not scroll behind an open modal.
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 #root {
   display: flex;
   flex-direction: column;

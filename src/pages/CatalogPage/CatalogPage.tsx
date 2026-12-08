@@ -1,12 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState/ErrorState';
 import { Loader } from '../../components/ui/Loader/Loader';
 import { Pagination } from '../../components/ui/Pagination/Pagination';
 import { SearchInput } from '../../components/ui/SearchInput/SearchInput';
+import { PokemonDetailModal } from '../../components/pokemon/PokemonDetailModal/PokemonDetailModal';
 import { PokemonList } from '../../components/pokemon/PokemonList/PokemonList';
 import { useCatalogView } from '../../hooks/useCatalogView';
+import { usePokemonDetails } from '../../hooks/usePokemonDetails';
+import type { Pokemon } from '../../types/pokemon';
 import styles from './CatalogPage.module.scss';
 
 const TITLE_ID = 'catalog-title';
@@ -24,6 +27,8 @@ export const CatalogPage = () => {
     totalPages,
     setCurrentPage,
   } = useCatalogView();
+  const [selected, setSelected] = useState<Pokemon | null>(null);
+  const details = usePokemonDetails(selected?.id ?? null);
   const isEmpty = !isLoading && !error && pokemons.length === 0 && searchedQuery !== '';
 
   useEffect(() => {
@@ -57,7 +62,7 @@ export const CatalogPage = () => {
           <ErrorState message="We couldn't load the Pokémon. Please try again." onRetry={retry} />
         )}
         {isEmpty && <EmptyState message={`No Pokémon found for "${searchedQuery}".`} />}
-        {!isLoading && !error && !isEmpty && <PokemonList pokemons={pokemons} />}
+        {!isLoading && !error && !isEmpty && <PokemonList pokemons={pokemons} onSelect={setSelected} />}
         {totalPages > 1 && (
           <Pagination
             currentPage={currentPage}
@@ -66,6 +71,16 @@ export const CatalogPage = () => {
           />
         )}
       </section>
+      {selected && (
+        <PokemonDetailModal
+          pokemon={selected}
+          details={details.details}
+          isLoading={details.isLoading}
+          error={details.error}
+          onRetry={details.retry}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </main>
   );
 };

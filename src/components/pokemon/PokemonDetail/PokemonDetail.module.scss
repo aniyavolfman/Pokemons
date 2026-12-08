@@ -1,0 +1,113 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+$image-size-tablet: 220px;
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: $space-lg;
+}
+
+.detailSummary {
+  display: flex;
+  flex-direction: column;
+  gap: $space-md;
+
+  @include tablet {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: $space-lg;
+  }
+}
+
+.detailImage {
+  width: 100%;
+  max-width: $image-size-tablet;
+  margin: 0 auto;
+
+  @include tablet {
+    flex-shrink: 0;
+    width: $image-size-tablet;
+    margin: 0;
+  }
+}
+
+.detailInfo {
+  display: flex;
+  flex-direction: column;
+  gap: $space-md;
+  min-width: 0;
+}
+
+.detailId {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  color: $color-text-muted;
+}
+
+.detailTypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs;
+}
+
+.detailType {
+  padding: $space-xs $space-md;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+  text-transform: capitalize;
+  color: $color-text;
+  background-color: $color-accent-soft;
+  border-radius: 999px;
+}
+
+.detailFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: $space-sm;
+  margin: 0;
+}
+
+.detailFact {
+  padding: $space-sm;
+  background-color: $color-bg;
+  border-radius: $radius-md;
+}
+
+.detailFactLabel {
+  font-size: $font-size-sm;
+  color: $color-text-muted;
+}
+
+.detailFactValue {
+  margin: 0;
+  font-weight: $font-weight-bold;
+}
+
+.detailSection {
+  display: flex;
+  flex-direction: column;
+  gap: $space-sm;
+}
+
+.detailHeading {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+}
+
+.detailAbilities {
+  display: flex;
+  flex-direction: column;
+  gap: $space-xs;
+}
+
+.detailAbility {
+  text-transform: capitalize;
+}
+
+.detailHidden {
+  font-size: $font-size-sm;
+  color: $color-text-muted;
+  text-transform: none;
+}

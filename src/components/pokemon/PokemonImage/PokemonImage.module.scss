@@ -1,0 +1,108 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+$image-fade-duration: 400ms;
+$preview-fade-in-duration: 300ms;
+
+.imageWrapper {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background-color: $color-bg;
+  border-radius: $radius-md;
+}
+
+.imagePreview,
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity $image-fade-duration ease-out;
+
+  @include reduced-motion {
+    transition: none;
+  }
+}
+
+// The small sprite has wide empty margins: scale it up to roughly match the artwork.
+// It fades in slowly (ease-in), so if the artwork arrives soon after, the preview
+// is still faint and there is no visible flash on a fast connection.
+.imagePreview {
+  filter: blur(8px);
+  transform: scale(1.3);
+  transition: opacity $preview-fade-in-duration ease-in;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @include reduced-motion {
+    transition: none;
+  }
+}
+
+.imagePreviewHidden {
+  opacity: 0;
+  transition-duration: $image-fade-duration;
+  transition-timing-function: ease-out;
+}
+
+.image {
+  opacity: 0;
+}
+
+.imageLoaded {
+  opacity: 1;
+}
+
+.imagePlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-sm;
+  width: 100%;
+  height: 100%;
+  color: $color-text-muted;
+}
+
+// Simple Poké Ball outline drawn with CSS.
+.imagePlaceholderIcon {
+  position: relative;
+  width: 40%;
+  aspect-ratio: 1 / 1;
+  border: 4px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.4;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background-color: currentColor;
+    transform: translateY(-50%);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24%;
+    aspect-ratio: 1 / 1;
+    background-color: $color-bg;
+    border: 4px solid currentColor;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.imagePlaceholderText {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}

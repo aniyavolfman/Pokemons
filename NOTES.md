@@ -203,3 +203,172 @@ No commit — only when the user asks.
 - Навів мишу на поточну сторінку «1» → фон червоний, текст білий, курсор `default`; скриншот показав, що ховеру немає.
 - Навів мишу на «2» → фон світло-рожевий, курсор `pointer`.
 - Консоль → помилок і попереджень немає.
+
+## Feature 2
+
+### Prompt
+
+Додай над каталогом поле пошуку за імʼям покемону.
+Якщо пошук іде через API, використай наявну функцію запиту з pokemonApi.ts.
+Коли нічого не знайдено, сторінка показує повідомлення про це.
+Готово, коли сторінка показує картки за запитом імені покемона згідно пошуку, з частковим та повним збігом. Якщо резульаттів не знайдено - показує запис про це. Щоб перевірити - із запитом Bulbasaur має бути картка Bulbasaur, із запитом gygy7 - запис, що нічого не знайдено, із tle - мінімум 2 картки Squirtle та Wartortle. 
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 2» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Search Pokémon by name
+
+##### Context
+
+The catalog page shows Pokémon 20 per page from `GET /pokemon?limit=20&offset=N`. The task is to add a name search field above the catalog. Partial and full matches must work. If nothing matches, the page shows a message.
+
+PokeAPI has no partial-name search. It has only an exact lookup, `/pokemon/{name}`. So the app loads the full name list once (`/pokemon?limit=100000`, about 1350 entries, one request) through the existing `request` function in `pokemonApi.ts`. Then it filters the list in the browser.
+
+Answers from the user:
+- Search runs while the user types, with a 300 ms debounce.
+- Results use the existing pagination, 20 per page.
+- The query is not stored in the URL. The search field resets after a reload.
+- Special forms (for example, `pikachu-rock-star`) are included, as in the catalog.
+
+##### Step 0: NOTES.md
+
+Add section `## Feature 2` with `### Prompt` (the prompt verbatim), `### Plan changes` (in Ukrainian, or `None`), and `### Plan` (this plan with every heading 3 levels lower).
+
+##### Step 1: API and utils
+
+1. `src/utils/pokemonApi.ts`:
+   - Move the shared mapping (`results` → `Pokemon[]`, with the existing error handling) into a private helper `toPokemons`. `fetchPokemonPage` uses it and keeps its behavior.
+   - Add `fetchAllPokemons(signal)`. It calls the existing `request`, `readJson` and `isListResponse` with `limit=100000`.
+2. `src/utils/filterPokemonsByName.ts`: a case-insensitive substring match. It trims the query and turns inner spaces into `-`, so `mr mime` finds `mr-mime`.
+3. `src/utils/loadError.ts`: move `LoadError` and the unique-id generator out of `usePokemonList.ts`, so both hooks can use them. Behavior stays the same.
+
+##### Step 2: Hooks
+
+1. `src/hooks/useDebouncedValue.ts`: returns the value after 300 ms without changes.
+2. `src/hooks/usePokemonSearch.ts` takes `(query, page)`:
+   - It loads the full list only when the query is first non-empty. Later queries use the cached list, so there is no new request.
+   - It returns the same shape as `usePokemonList`: `{ pokemons (one page of matches), totalCount, isLoading, error, retry }`.
+   - `retry` loads the list again.
+
+##### Step 3: Components (`.tsx` + `.module.scss`, mobile first)
+
+1. `ui/SearchInput`: a controlled `<input type="search">` with a visually hidden `<label>` "Search Pokémon by name" and the placeholder "Search by name…". Full width on mobile, limited width from tablet up.
+2. `ui/EmptyState`: a centered message with `role="status"`, for example: `No Pokémon found for "gygy7".`
+
+##### Step 4: CatalogPage
+
+1. Place the search field between the page header and the cards.
+2. State: `query` (the raw input value) and `searchPage` (starts at 1). Every input change sets `searchPage` back to 1.
+3. If the debounced query is empty, the page shows the catalog (`usePokemonList` + `?page=`), as now. Otherwise it shows the search results (`usePokemonSearch`) with their own pagination. `?page=` is not changed.
+4. The catalog hook keeps its data. When the user clears the field, the catalog page comes back without a new request.
+5. Loader label while searching: "Searching Pokémon…". Errors use the same toast and `ErrorState` with Retry. The `?page=999` correction applies to the catalog only.
+6. If `CatalogPage.tsx` grows past ~100 lines, I move the catalog/search choice into a hook `useCatalogView`.
+
+UI text is in English, like the existing UI.
+
+##### Verification
+
+1. `npm run build` and `npm run lint` must pass.
+2. Browser (Claude in Chrome, `npm run dev`):
+   - `Bulbasaur` → one card, bulbasaur.
+   - `gygy7` → the "No Pokémon found" message, no cards, no pagination.
+   - `tle` → at least squirtle and wartortle.
+   - `BULBA` → bulbasaur (no case sensitivity).
+   - `a` → pagination over the results. Next works. A new letter resets to page 1.
+   - Clear the field → catalog page from `?page=` comes back.
+   - Replace `fetch` with an error → toast + Retry. Restore it, then Retry → results.
+   - Screenshots at 360 px and desktop width. Read the console and report every error and warning.
+3. No unit tests: the project has no test runner, and adding one would be a new dependency.
+
+Not proven by these checks: slow networks, Safari/Firefox, real mobile devices.
+
+No commit until you ask.
+
+### Code review
+
+`/code-review` знайшов 5 зауважень. Рішення щодо кожного ухвалив користувач.
+
+1. **Під час введення на мить видно чужі картки** (`src/hooks/useCatalogView.ts`). `setQuery` одразу ставив сторінку 1, а запит із затримкою ще 300 мс лишався старим. Тому на мить було видно сторінку 1 старих результатів. Рішення: виправити, сторінка має відповідати запиту.
+2. **Після помилки новий текст не запускає новий запит** (`src/hooks/usePokemonSearch.ts`). Повторити запит можна було тільки кнопкою Retry. Claude зробив так навмисно, щоб одна помилка давала одне сповіщення. Рішення: виправити, повторювати запит, коли поле очистили і знову ввели текст, а не тільки після Retry.
+3. **Плавне зникнення прев'ю в режимі «зменшити рух»** (`src/components/pokemon/PokemonImage/PokemonImage.module.scss`). Claude вважає зауваження хибним: `transition: none` вимикає анімацію, а `.imagePreviewHidden` змінює лише її тривалість. У браузері це не перевірено. Рішення: лишити як є.
+4. **Програма читання з екрана може не оголосити «No Pokémon found»** (`src/components/ui/EmptyState/EmptyState.tsx`). Елемент `role="status"` з'являється разом із текстом. З VoiceOver не перевірено. Рішення: лишити як є.
+5. **Back/Forward під час пошуку змінює прихований каталог** (`src/hooks/useCatalogView.ts`). Адреса змінюється, а на екрані лишаються результати пошуку. Рішення: лишити як є.
+
+### After review
+
+- Перевірити, чому на 3G не видно «Searching Pokémon…» і лоадера.
+- Додати для картинок Lazy Loading і Blur-up.
+- Показувати розмите прев'ю, лише коли картинка не завантажилась за 150 мс.
+- Відрегулювати показ розмиття, бо на швидкому інтернеті його видно, і це негарно.
+- Пояснити, чи ця правка прибирає причину, чи лише ховає симптом.
+- Збільшити затримку перед показом прев'ю (варіант 1, ~350 мс).
+- Виправити зауваження рев'ю 1: сторінка результатів має відповідати запиту.
+- Виправити зауваження рев'ю 2: повторювати запит, коли поле очистили і знову ввели текст.
+- Лишити як є зауваження рев'ю 3, 4 і 5.
+
+### Browser check
+
+Інструмент: Claude in Chrome, сторінка http://localhost:5173. «Клік (JS)» означає програмний клік через JavaScript. «Введення (JS)» означає, що значення поля задано через JavaScript із подією `input`. «Ввів» без позначки означає введення з клавіатури.
+
+**Пошук (перша версія)**
+- Ввів `Bulbasaur` → одна картка Bulbasaur; скриншот підтвердив.
+- Ввів `gygy7` → «No Pokémon found for "gygy7".», 0 карток, пагінації немає; скриншот підтвердив.
+- Ввів `tle` → 12 карток: squirtle, wartortle, stantler, grotle, crustle, litleo, dottler, orbeetle, chewtle, flittle, greninja-battle-bond, orbeetle-gmax; скриншот підтвердив.
+- Клік за координатами в поле, ввів `BULBA` → текст не ввівся, бо поле втратило фокус; у полі лишилось `tle`.
+- Клік по елементу поля, ввів `BULBA` → одна картка bulbasaur.
+- Ввів `a` → пагінація «1 2 3 4 5 … 44».
+- Клік (JS) «Next →» → сторінка 2, перша картка sandslash, адреса не змінилась.
+- Дописав `r` → сторінка 1, перша картка charmander.
+- Очистив поле → каталог із 20 карток, перша bulbasaur, сторінка 1.
+- Переглянув запити до PokeAPI → повний список 1 раз, сторінки каталогу 2 рази.
+- Перезавантажив, підмінив `fetch` на мережеву помилку, ввів `pika` → сповіщення «Network error…», напис і кнопка Retry; скриншот підтвердив.
+- Повернув `fetch`, клік (JS) Retry → 17 карток pikachu, Retry зникла.
+- iframe 360 px, введення (JS) `tle` → поле 326 px, без горизонтального скролу, 1 колонка; скриншот підтвердив.
+- Консоль → тільки службові повідомлення Vite і React DevTools, помилок немає.
+
+**Лоадер пошуку**
+- Перезавантажив, затримав (JS) відповідь зі списком на 3 с, введення (JS) `tle` → 0,1 с каталог; 0,4–3,0 с «Searching Pokémon…»; 4,0 с 12 карток.
+- Перезавантажив, введення (JS) `tle` → запит списку тривав 6 мс, `transferSize: 0`. Пізніше з'ясувалось, що `transferSize: 0` нічого не доводить: сервер не надсилає `Timing-Allow-Origin`.
+
+**Lazy loading і blur-up**
+- Відкрив `?page=47` (вікно 815×763, 3 колонки) → через 150 мс 20 карток, картинки вантажать лише 6, у всіх 6 розмите прев'ю; через 400 мс 6 картинок завантажені.
+- Прокрутив (JS) до 700 px → 15 запитів великих картинок.
+- Прокрутив (JS) до кінця → 20 запитів.
+- Зняв (JS) класи «завантажено» в першої картки, подія помилки (JS) у другої → скриншот: Pawmi з розмитим прев'ю, Pawmo із заглушкою «No image», Pawmot чітка.
+- Консоль → помилок немає.
+
+**Прев'ю через 150 мс**
+- Відкрив `?page=47` → картинки 193–250 мс, прев'ю з'явилось через ~170 мс у всіх 15 карток.
+- Відкрив `?page=58` → картинки 182–288 мс, прев'ю з'явилось через ~171 мс у всіх 15 карток.
+- Повторно відкрив `?page=58` → картинки з'явились одразу, прев'ю 0 із 15.
+- Консоль → помилок немає.
+
+**Плавне проявлення прев'ю**
+- Відкрив `?page=63` → картинки 102–307 мс; у картці зі 102 мс прев'ю немає; в інших 14 найбільша видимість прев'ю 2–26 %.
+- Додав (JS) тестове прев'ю → прозорість 0 % (0 мс), 15 % (100 мс), 30 % (150 мс), 49 % (200 мс), 100 % (300 мс).
+- Консоль → помилок немає.
+
+**Прев'ю через 350 мс**
+- Відкрив `?page=35` → картинки 167–340 мс, прев'ю 0 із 15.
+- Відкрив `?page=52` → 14 картинок 133–274 мс без прев'ю; одна картинка 583 мс, прев'ю видно до 87 %.
+- Консоль → помилок немає.
+
+**Виправлення після рев'ю**
+- Введення (JS) `a`, клік (JS) «4» → сторінка 4, перша картка kangaskhan.
+- Введення (JS) `ab` → до 326 мс сторінка 4 і kangaskhan; на 327 мс сторінка 1 і clefable.
+- Перезавантажив, підмінив `fetch` на помилку, введення (JS) `pika` → 1 запит списку, Retry, 1 сповіщення.
+- Повернув мережу, введення (JS) `pikac` → так само 1 запит, Retry лишилась.
+- Введення (JS) порожнього рядка → каталог: bulbasaur, ivysaur.
+- Введення (JS) `pika` → 2 запити, картки pikachu, pikachu-rock-star, Retry немає.
+- Введення (JS) порожнього рядка, потім `bulba` → так само 2 запити, картка bulbasaur.
+- Консоль → помилок немає.

@@ -1,32 +1,37 @@
 import { useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { EmptyState } from '../../components/ui/EmptyState/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState/ErrorState';
 import { Loader } from '../../components/ui/Loader/Loader';
 import { Pagination } from '../../components/ui/Pagination/Pagination';
+import { SearchInput } from '../../components/ui/SearchInput/SearchInput';
 import { PokemonList } from '../../components/pokemon/PokemonList/PokemonList';
-import { usePageParam } from '../../hooks/usePageParam';
-import { usePokemonList } from '../../hooks/usePokemonList';
-import { PAGE_SIZE } from '../../utils/pokemonApi';
+import { useCatalogView } from '../../hooks/useCatalogView';
 import styles from './CatalogPage.module.scss';
 
 const TITLE_ID = 'catalog-title';
 
 export const CatalogPage = () => {
-  const [page, setPage] = usePageParam();
-  const { pokemons, totalCount, isLoading, error, retry } = usePokemonList(page);
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+  const {
+    query,
+    setQuery,
+    searchedQuery,
+    pokemons,
+    isLoading,
+    error,
+    retry,
+    currentPage,
+    totalPages,
+    setCurrentPage,
+  } = useCatalogView();
+  const isEmpty = !isLoading && !error && pokemons.length === 0 && searchedQuery !== '';
 
   useEffect(() => {
     if (error) toast.error(error.message, { toastId: error.id });
   }, [error]);
 
-  // A page number past the end (e.g. typed into the URL) goes to the last page.
-  useEffect(() => {
-    if (totalPages > 0 && page > totalPages) setPage(totalPages, true);
-  }, [page, totalPages, setPage]);
-
   const handlePageChange = (next: number) => {
-    setPage(next);
+    setCurrentPage(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -41,13 +46,24 @@ export const CatalogPage = () => {
             Start your collection! Flip through the pages and meet every Pokémon out there.
           </p>
         </header>
-        {isLoading && <Loader label="Loading Pokémon…" />}
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          label="Search Pokémon by name"
+          placeholder="Search by name…"
+        />
+        {isLoading && <Loader label={searchedQuery ? 'Searching Pokémon…' : 'Loading Pokémon…'} />}
         {!isLoading && error && (
           <ErrorState message="We couldn't load the Pokémon. Please try again." onRetry={retry} />
         )}
-        {!isLoading && !error && <PokemonList pokemons={pokemons} />}
+        {isEmpty && <EmptyState message={`No Pokémon found for "${searchedQuery}".`} />}
+        {!isLoading && !error && !isEmpty && <PokemonList pokemons={pokemons} />}
         {totalPages > 1 && (
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={handlePageChange} />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
         )}
       </section>
     </main>

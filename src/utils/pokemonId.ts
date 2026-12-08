@@ -1,5 +1,5 @@
-const ARTWORK_BASE_URL =
-  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork';
+const SPRITES_BASE_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+const ARTWORK_BASE_URL = `${SPRITES_BASE_URL}/other/official-artwork`;
 
 /** Extracts the numeric id from a PokeAPI resource URL, e.g. ".../pokemon/25/" -> 25. */
 export const getIdFromUrl = (url: string): number => {
@@ -14,3 +14,6 @@ export const getIdFromUrl = (url: string): number => {
 };
 
 export const getArtworkUrl = (id: number): string => `${ARTWORK_BASE_URL}/${id}.png`;
+
+/** Small (96×96, ~1 KB) sprite, used as a blurred preview while the artwork loads. */
+export const getSpriteUrl = (id: number): string => `${SPRITES_BASE_URL}/${id}.png`;

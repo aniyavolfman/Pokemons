@@ -1,0 +1,68 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+$bar-height: 8px;
+
+.stats {
+  display: grid;
+  gap: $space-sm;
+}
+
+.statsItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: $space-sm;
+  row-gap: $space-xs;
+
+  @include tablet {
+    grid-template-columns: 140px 40px 1fr;
+  }
+}
+
+.statsName {
+  font-size: $font-size-sm;
+  color: $color-text-muted;
+  text-transform: capitalize;
+}
+
+.statsValue {
+  font-weight: $font-weight-bold;
+  text-align: right;
+}
+
+// <meter> drawn as a plain bar: the track and the value use the theme colors in every engine.
+.statsBar {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  height: $bar-height;
+  appearance: none;
+  background: $color-accent-soft;
+  border: 0;
+  border-radius: $bar-height;
+  overflow: hidden;
+
+  @include tablet {
+    grid-column: auto;
+  }
+
+  &::-webkit-meter-bar {
+    height: $bar-height;
+    background: $color-accent-soft;
+    border: 0;
+    border-radius: $bar-height;
+  }
+
+  &::-webkit-meter-optimum-value,
+  &::-webkit-meter-suboptimum-value,
+  &::-webkit-meter-even-less-good-value {
+    background: $color-accent;
+    border-radius: $bar-height;
+  }
+
+  &::-moz-meter-bar {
+    background: $color-accent;
+    border-radius: $bar-height;
+  }
+}

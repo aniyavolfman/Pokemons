@@ -534,3 +534,157 @@ No commit until you ask.
 - Навів мишу на поле пошуку у світлій темі → рамка `#8b93a1`; скриншот підтвердив.
 - Tab на поле пошуку у світлій темі → червона рамка і червоне кільце; скриншот підтвердив.
 - Перезавантажив → тема лишилась світла; консоль → тільки службові повідомлення, помилок немає.
+
+## Feature 4
+
+### Prompt
+
+Додай  модальне вікно з докладнішими даними про покемона згідно інструкцій https://pokeapi.co/how-tos/pokemon.
+клік на картку відкриває це модальне вікно, закривається кнопкою, клавішею Esc і кліком поза ним. У вікні немає undefined, null і порожніх полів.
+Готово, коли клік на картку покемона відкриває модальне вікно з детальними даними про нього, закривається кнопкою, клавішею Esc і кліком поза ним. У вікні немає undefined, null і порожніх полів. Щоб перевірити, клік на картку Пікачу має відкривати модальне вікно з картинкою Пікачу та додатковою інформацією про     stats, types, abilities, moves, height, weight. Клік на Esc та поза вікном закриває його.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Pokémon details modal
+
+##### Context
+
+The catalog shows cards with only an image and a name. The task: a click on a card opens a modal with more data about the Pokémon. The modal closes with a button, the Esc key, and a click outside it. The modal never shows `undefined`, `null` or empty fields.
+
+The how-to page (https://pokeapi.co/how-tos/pokemon) says: stats, types, abilities, moves, height and weight live on `/api/v2/pokemon/{id}`; lore lives on `/pokemon-species`. It has no code recipe, no unit rules and no null handling.
+
+Answers from the user:
+- Data only from `/pokemon/{id}` (one request).
+- Moves: first 20, then a "Show all" button shows the rest.
+- The modal is not reflected in the URL.
+- Stats: name, number and a bar (max 255).
+
+Notes:
+- No new dependencies. The modal is the native `<dialog>` element (`showModal()`): it gives Esc, a focus trap, the top layer and `::backdrop` for free.
+- The skill files are in `~/.claude/skills/`, not in the project. I keep the project's variables and mixins.
+- UI text in English, like the existing UI.
+
+##### Step 0: NOTES.md
+
+Add section `## Feature 4` with `### Prompt` (the prompt verbatim), `### Plan changes` (in Ukrainian, or `None`), and `### Plan` (this plan with every heading 3 levels lower).
+
+##### Step 1: Types, API, hook
+
+1. `src/types/pokemon.ts`:
+   - API shape `PokemonDetailsResponse` (only the fields we read; nullable where the API allows null: `base_experience`, `sprites.*`).
+   - Domain type `PokemonDetails`: `id`, `name`, `imageUrl`, `heightM?`, `weightKg?`, `baseExperience?`, `types: string[]`, `abilities: { name; isHidden }[]`, `stats: { name; value }[]`, `moves: string[]`.
+2. `src/utils/pokemonDetails.ts` — `toPokemonDetails(data)`:
+   - height dm → m (`/10`), weight hg → kg (`/10`); a field is left out when the value is not a positive number.
+   - image: `sprites.other['official-artwork'].front_default`, else `sprites.front_default`, else `getArtworkUrl(id)` (`src/utils/pokemonId.ts`). `PokemonImage` already shows a "No image" placeholder if it fails.
+   - names: `-` → space (`lightning-rod` → `lightning rod`); capitalized in CSS, like card names.
+   - lists drop items with empty names; moves sorted A–Z.
+3. `src/utils/pokemonApi.ts` — `fetchPokemonDetails(id, signal)`: reuses `request`, `readJson`, `httpError`, `invalidResponseError`; a type guard `isDetailsResponse` checks `id`, `name`, and that `types`, `abilities`, `stats`, `moves` are arrays.
+4. `src/hooks/usePokemonDetails.ts` — `(id: number | null) → { details, isLoading, error, retry }`, same pattern as `usePokemonList` (AbortController, `attempt`, `createLoadError`). `id === null` → no request.
+
+##### Step 2: Components (`.tsx` + `.module.scss`, mobile first)
+
+1. `ui/Modal` — generic: props `title` (for `aria-labelledby`), `onClose`, `children`.
+   - On mount `showModal()`; on unmount `close()` and focus goes back to the element that had it (the card button).
+   - Esc: `onCancel` → `preventDefault()` + `onClose()` (React controls the state).
+   - Click outside: `onClick` where `event.target === dialog` (the inner wrapper covers the whole content box, so only the backdrop hits the dialog itself).
+   - Close button "×" with `aria-label="Close"` in the top-right corner, 44 px target.
+   - Styles: full width minus margins on mobile, `max-width` 640 px from tablet, `max-height` 90vh with inner scroll, dark `::backdrop`, uses theme colors.
+2. `pokemon/PokemonDetail` — (CRUD "Detail") renders `PokemonDetails`: `PokemonImage` (reused), name, `#025`, type badges, facts list (height, weight, base experience — only present values), abilities (hidden one marked "hidden"). Mobile: one column; tablet: image left, facts right. Each section renders only if it has data.
+3. `pokemon/PokemonStats` — list of stats: name, number, `<meter min=0 max=255>` styled as a bar (no inline styles needed).
+4. `pokemon/PokemonMoves` — chips; first 20; button "Show all (N)" / "Show less" when there are more than 20; heading shows the count.
+5. `pokemon/PokemonItem` — the card gets `onSelect(pokemon)`. The name becomes a `<button>` inside `<h2>`, and its `::after` stretches over the whole card, so a click anywhere on the card opens the modal (valid HTML, keyboard-accessible). Focus ring on the card via `:has(:focus-visible)`.
+6. `pokemon/PokemonList` — passes `onSelect` through.
+
+##### Step 3: CatalogPage and globals
+
+1. `CatalogPage`: `selected: Pokemon | null` state; `usePokemonDetails(selected?.id ?? null)`. When `selected` is set, render `Modal` with title = name and content: `Loader` while loading, `ErrorState` with Retry on error, `PokemonDetail` when loaded. A details error also shows a toast (same effect pattern as the list).
+2. `globals.scss`: `html:has(dialog[open]) { overflow: hidden; }` — the page does not scroll behind the modal.
+
+If `CatalogPage.tsx` passes ~100 lines, I move the modal content into `pokemon/PokemonDetailModal` (props: `pokemon`, `details`, `isLoading`, `error`, `onRetry`, `onClose`).
+
+##### Verification
+
+1. `npm run build` and `npm run lint` must pass.
+2. Browser (Claude in Chrome, `npm run dev`):
+   - Search "pikachu", click the card with the mouse → modal with the Pikachu image, types, height 0.4 m, weight 6 kg, abilities, stats with bars, first 20 moves; screenshot.
+   - "Show all" → all moves; "Show less" → 20.
+   - Scan the modal text (JS) for `undefined`, `null`, `NaN` and empty headings/values.
+   - Close by: the × button, Esc, a click on the backdrop. A click inside the modal does not close it. Focus returns to the card.
+   - Keyboard: Tab to a card, Enter opens the modal.
+   - A Pokémon with `base_experience: null` (a form with id > 10000, found via the API) → no "Base experience" row.
+   - Error: replace `fetch` with a failure → toast + Retry in the modal; restore `fetch`, Retry → data.
+   - Dark theme and 360 px width (iframe): screenshots.
+   - Read the console; report every error and warning.
+3. No unit tests: the project has no test runner, and adding one is a new dependency.
+
+Not proven by these checks: Safari/Firefox (`<meter>` styling differs per engine), real mobile devices, screen readers.
+
+Decisions not specified by you:
+- Moves sorted A–Z: the API order is not meaningful to a reader.
+- Type badges use one accent color, not a color per type: less code.
+- The 404 text from `httpError` says "this page of Pokémon"; I keep it. A 404 is unlikely because ids come from the list.
+- Opening the modal hides the page scrollbar, so the page may shift by the scrollbar width on desktop.
+
+No commit until you ask.
+
+### Code review
+
+`/code-review` знайшов 6 зауважень. Рішення щодо кожного ухвалив користувач.
+
+1. **Вікно може закритись без оновлення стану** (`src/components/ui/Modal/Modal.tsx`). Оброблялась лише подія `cancel`. Якщо Chrome не дає її скасувати, вікно закривається саме, а `selected` лишається заданим. Тоді клік на ту саму картку нічого не відкриває. Рішення: додати `onClose` на `<dialog>`.
+2. **Сповіщення про помилку деталей під затемненим фоном** (`src/pages/CatalogPage/CatalogPage.tsx`). `<dialog>` лежить у верхньому шарі, тому сповіщення не можна закрити. Рішення: варіант (а), не показувати сповіщення; у вікні достатньо ErrorState з Retry.
+3. **Повторне відкриття показує старий результат** (`src/hooks/usePokemonDetails.ts`). Поки йде новий запит, видно стару помилку або старі дані без лоадера. Рішення: очищати результат, коли змінюється `id`, і показувати лоадер.
+4. **Текст помилки 404 говорить про «сторінку»** (`src/utils/pokemonApi.ts`). Рішення: лишити як є.
+5. **У `PokemonDetailModal` немає файлу `.module.scss`**, як вимагає CLAUDE.md. Рішення: лишити як є.
+6. **Заголовок вікна з дефісом** (`PokemonDetailModal.tsx`), наприклад «Mr-mime», а в тексті вікна «Mr Mime». Рішення: лишити як є.
+
+### After review
+
+- Виправити зауваження рев'ю 1: додати `onClose` на `<dialog>`.
+- Виправити зауваження рев'ю 2: не показувати сповіщення для помилок деталей, лишити помилку у вікні.
+- Виправити зауваження рев'ю 3: очищати результат, коли змінюється `id`, і показувати лоадер.
+- Лишити як є зауваження рев'ю 4, 5 і 6.
+
+### Browser check
+
+Інструмент: Claude in Chrome, сторінка http://localhost:5173, вікно 375 px. «Клік (JS)» означає програмний клік через JavaScript. «Клік мишею» означає справжній клік. «Перевірив (JS)» означає, що значення прочитано через JavaScript.
+
+**Перша версія**
+- Ввів `pikachu` у пошук, клік мишею на картинку картки → вікно з картинкою Пікачу, #025, Electric, Height 0.4 m, Weight 6 kg, Base experience 112; скриншот підтвердив.
+- Перевірив (JS) текст вікна → немає `undefined`, `null`, `NaN` і порожніх елементів; abilities static і lightning rod (hidden); 6 stats; 20 moves з 110; фокус на кнопці Close; сторінка під вікном не прокручується.
+- Прокрутив вікно → stats зі смужками, але назва «Hp» замість «HP», і заголовок з кнопкою × зник угорі; скриншот підтвердив.
+- Клік мишею «Show all (110)» → 110 moves, кнопка «Show less», `aria-expanded="true"`.
+- Esc → вікно закрилось, фокус повернувся на картку, прокрутка сторінки знову працює.
+- Enter на картці у фокусі → вікно відкрилось.
+- Клік мишею на картинку всередині вікна → вікно лишилось відкритим.
+- Клік мишею на темний фон під вікном → вікно закрилось.
+
+**Після виправлень «HP» і заголовка, що прилипає**
+- Клік мишею на картку Пікачу, прокрутив вікно → заголовок з × лишився вгорі, назва «HP»; скриншот підтвердив.
+- Клік мишею на × → вікно закрилось, фокус на картці.
+- Знайшов (JS) через API покемонів з `base_experience: null`, ввів `excadrill-mega`, клік мишею на картку → Ground, Steel, 0.9 m, 60 kg, рядка «Base experience» немає; скриншот підтвердив.
+- Підмінив `fetch` на мережеву помилку, клік (JS) на картку → у вікні «We couldn't load this Pokémon's details.» і Retry, сповіщення «Network error…» під затемненим фоном; скриншот підтвердив.
+- Повернув `fetch`, клік мишею Retry → дані Excadrill-Mega завантажились.
+- Клік (JS) на перемикач теми, ввів (JS) `pikachu`, клік (JS) на картку → вікно в темній темі; скриншот підтвердив.
+- iframe 800 px, ввів (JS) `pikachu`, клік (JS) на картку → вікно шириною 640 px, картинка зліва, факти справа, без горизонтального скролу; скриншот підтвердив.
+- Консоль → тільки службові повідомлення Vite і React DevTools, помилок немає.
+- Клік (JS) на перемикач теми → повернув світлу тему.
+
+**Після рев'ю**
+- Відкрив сторінку, ввів `pikachu`, клік мишею на картку → вікно з даними, у StrictMode не закрилось само.
+- Закрив вікно через `dialog.close()` (JS) → `<dialog>` зник з DOM; клік (JS) на ту саму картку → вікно знову відкрилось.
+- Підмінив `fetch` на помилку, клік (JS) на × і клік (JS) на картку → стани вікна: лоадер, потім помилка; сповіщень 0.
+- Повернув `fetch`, клік (JS) на × і клік (JS) на картку → стани вікна: лоадер, потім дані; старої помилки не було.
+- Esc → вікно закрилось, фокус повернувся на картку.
+- Консоль → тільки службові повідомлення Vite і React DevTools, помилок немає.

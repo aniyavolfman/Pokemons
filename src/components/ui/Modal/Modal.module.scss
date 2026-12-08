@@ -1,0 +1,90 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+$modal-max-width: 640px;
+$close-size: 44px;
+
+.modal {
+  width: calc(100% - #{$space-md * 2});
+  max-width: $modal-max-width;
+  max-height: 90vh;
+  padding: 0;
+  overflow: hidden;
+  color: $color-text;
+  background-color: $color-surface;
+  border: 0;
+  border-radius: $radius-md;
+  box-shadow: 0 12px 40px $color-shadow-hover;
+
+  &::backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+  }
+
+  @include tablet {
+    width: calc(100% - #{$space-xl * 2});
+    border-radius: $radius-lg;
+  }
+}
+
+.modalContent {
+  max-height: 90vh;
+  padding: 0 $space-md $space-md;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @include tablet {
+    padding: 0 $space-lg $space-lg;
+  }
+}
+
+// Sticky, so the close button stays visible while the content scrolls.
+.modalHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-md;
+  padding: $space-md 0;
+  background-color: $color-surface;
+
+  @include tablet {
+    padding: $space-lg 0 $space-md;
+  }
+}
+
+.modalTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  line-height: 1.2;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+
+.modalClose {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $close-size;
+  height: $close-size;
+  padding: 0;
+  font-size: $font-size-xl;
+  line-height: 1;
+  color: $color-text;
+  background-color: transparent;
+  border: 1px solid $color-border;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background-color: $color-accent-soft;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-accent;
+    outline-offset: 2px;
+  }
+}

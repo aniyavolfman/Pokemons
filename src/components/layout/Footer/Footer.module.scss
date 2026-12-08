@@ -1,0 +1,42 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-xs;
+  padding: $space-lg $space-md;
+  text-align: center;
+  color: $color-text-muted;
+  background-color: $color-surface;
+  box-shadow: 0 -2px 8px $color-shadow;
+
+  @include tablet {
+    padding: $space-xl $space-lg;
+  }
+}
+
+.footerCopyright {
+  font-weight: $font-weight-medium;
+  color: $color-text;
+}
+
+.footerSource {
+  max-width: 640px;
+}
+
+.footerLink {
+  color: $color-accent;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-accent;
+    outline-offset: 2px;
+  }
+}

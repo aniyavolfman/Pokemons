@@ -1,0 +1,51 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.page {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: $container-max-width;
+  margin: 0 auto;
+  padding: $space-lg $space-md $space-xxl;
+
+  @include tablet {
+    padding: $space-xl $space-lg $space-xxl;
+  }
+
+  @include desktop {
+    padding-top: $space-xxl;
+  }
+}
+
+.pageSection {
+  display: flex;
+  flex-direction: column;
+}
+
+.pageHeader {
+  margin-bottom: $space-lg;
+
+  @include tablet {
+    margin-bottom: $space-xl;
+  }
+}
+
+.pageTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  line-height: 1.2;
+
+  @include tablet-landscape {
+    font-size: $font-size-xxl;
+  }
+}
+
+.pageSubtitle {
+  margin-top: $space-xs;
+  color: $color-text-muted;
+  font-size: $font-size-sm;
+
+  @include tablet {
+    font-size: $font-size-md;
+  }
+}

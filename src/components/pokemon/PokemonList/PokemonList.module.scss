@@ -1,0 +1,36 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.list {
+  // Flexbox (not grid) so an incomplete last row is centered.
+  --columns: 1;
+  --gap: #{$space-md};
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+
+  @include mobile-large {
+    --columns: 2;
+  }
+
+  @include tablet {
+    --columns: 3;
+    --gap: #{$space-lg};
+  }
+
+  @include tablet-landscape {
+    --columns: 4;
+  }
+
+  @include desktop {
+    --columns: 5;
+    --gap: #{$space-xl};
+  }
+}
+
+.listItem {
+  flex: 0 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
+  min-width: 0;
+}

@@ -1,0 +1,37 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.header {
+  display: flex;
+  justify-content: center;
+  padding: $space-md;
+  background-color: $color-surface;
+  box-shadow: 0 2px 8px $color-shadow;
+
+  @include tablet {
+    padding: $space-lg;
+  }
+}
+
+.headerLogoLink {
+  display: block;
+  border-radius: $radius-md;
+
+  &:focus-visible {
+    outline: 2px solid $color-accent;
+    outline-offset: 4px;
+  }
+}
+
+.headerLogo {
+  width: auto;
+  height: 48px;
+
+  @include tablet {
+    height: 64px;
+  }
+
+  @include desktop {
+    height: 80px;
+  }
+}

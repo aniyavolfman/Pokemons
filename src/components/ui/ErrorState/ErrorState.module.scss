@@ -1,0 +1,45 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.errorState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-md;
+  padding: $space-xxl $space-md;
+  text-align: center;
+}
+
+.errorStateMessage {
+  max-width: 420px;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text;
+
+  @include tablet {
+    font-size: $font-size-lg;
+  }
+}
+
+.errorStateButton {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 0 $space-lg;
+  font: inherit;
+  font-weight: $font-weight-bold;
+  color: $color-surface;
+  background-color: $color-accent;
+  border: 0;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: opacity $transition-fast;
+
+  &:hover {
+    opacity: 0.9;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-accent;
+    outline-offset: 2px;
+  }
+}

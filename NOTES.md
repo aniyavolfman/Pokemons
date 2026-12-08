@@ -372,3 +372,165 @@ No commit until you ask.
 - Введення (JS) `pika` → 2 запити, картки pikachu, pikachu-rock-star, Retry немає.
 - Введення (JS) порожнього рядка, потім `bulba` → так само 2 запити, картка bulbasaur.
 - Консоль → помилок немає.
+
+## Feature 3
+
+### Prompt
+
+Додай перемикач світлої і темної теми.
+Вибрана тема зберігається після перезавантаження сторінки.
+Готово, коли темна тема застосована при перемикачі на темній темі, світла - при перемикачі на світлій. Після перезавантаження сторінки обрана тема залишається. Як перевірити - перемикач на Dark має бути обрана темна тема, при перезавантаженні темна тема лишається. При перемикачі на Light -  світла тема, при перезавантаженні сторінки лишається на світлій.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Light / dark theme toggle
+
+##### Context
+
+The app has one light palette. Colors are SCSS variables (`src/styles/_variables.scss`), so they are fixed at build time. The task: add a light/dark theme toggle. The chosen theme must survive a page reload.
+
+Answers from the user:
+- The toggle is one round icon button in the header: a moon in the light theme (click → dark), a sun in the dark theme (click → light).
+- First visit with no saved choice: the theme follows the OS (`prefers-color-scheme`).
+- Toasts (react-toastify) follow the theme.
+
+Notes:
+- The skill files exist in `~/.claude/skills/`, not in the project. Their example palette and breakpoints differ from this project. I keep the project's existing variables and mixins.
+- No new dependencies. Icons are inline SVG.
+
+##### Step 0: NOTES.md
+
+Add section `## Feature 3` with `### Prompt` (the prompt verbatim), `### Plan changes` (in Ukrainian, or `None`), and `### Plan` (this plan with every heading 3 levels lower).
+
+##### Step 1: Colors as CSS custom properties
+
+1. New partial `src/styles/_themes.scss` with two palettes:
+   - `:root` — current light colors, `color-scheme: light`.
+   - `:root[data-theme='dark']` — dark colors, `color-scheme: dark`. Draft: bg `#12151f`, surface `#1c2130`, text `#e6e8ef`, muted `#9aa3b2`, accent `#ef5350` (same), accent-soft `#4a2326`, shadows on black with higher alpha. I check text contrast (≥ 4.5:1) in the browser.
+2. `_variables.scss`: the `$color-*` variables keep their names, but their values become `var(--color-*)`. So almost all component `.module.scss` files stay unchanged.
+3. Two new variables, because the old usage breaks with `var()` or with a dark surface:
+   - `$color-on-accent` (white in both themes). It replaces `color: $color-surface` used as text on the red background in `Pagination.module.scss:98`, `ScrollTopButton.module.scss:17`, `ErrorState.module.scss:30`. Without it the text becomes dark on red in the dark theme.
+   - `$color-accent-glow`. It replaces `rgba($color-accent, 0.45)` in `ScrollTopButton.module.scss:58,64`. Sass `rgba()` cannot take a `var()`.
+4. `globals.scss` includes `_themes.scss`.
+
+##### Step 2: Theme logic
+
+1. `src/types/theme.ts`: `type Theme = 'light' | 'dark'`.
+2. `src/utils/theme.ts`:
+   - `THEME_STORAGE_KEY = 'theme'`.
+   - `getInitialTheme()`: a valid saved value from `localStorage`, otherwise the OS preference.
+   - `applyTheme(theme)`: sets `data-theme` on `<html>`.
+   - `saveTheme(theme)`: writes to `localStorage` inside `try/catch` (storage can be blocked).
+3. `src/hooks/useTheme.ts`: `{ theme, toggleTheme }`. An effect applies the theme. `toggleTheme` saves the choice. The theme is saved only after a click, so the OS preference keeps working until the user chooses.
+4. `index.html`: a small inline script in `<head>` sets `data-theme` before the first paint. Without it, a dark-theme reload first flashes the light page. It repeats the logic of `getInitialTheme` (about 5 lines); a comment links the two.
+
+##### Step 3: Components (`.tsx` + `.module.scss`, mobile first)
+
+1. `ui/ThemeToggle`: props `theme`, `onToggle`. A `<button type="button">` with an inline SVG (moon or sun, `aria-hidden`). `aria-label` and `title`: "Switch to dark theme" / "Switch to light theme". Round, 40 px; focus outline like other buttons.
+2. `layout/Header`: takes `theme` and `onThemeToggle`, renders `ThemeToggle` on the right. The logo stays centered (the toggle is positioned absolutely at the right edge). I check that it does not overlap the logo at 320–360 px.
+3. `App.tsx`: calls `useTheme()`, passes it to `Header` and `theme={theme}` to `ToastContainer`.
+
+UI text is in English, like the existing UI.
+
+##### Verification
+
+1. `npm run build` and `npm run lint` must pass.
+2. Browser (Claude in Chrome, `npm run dev`):
+   - Clear `localStorage`, reload → theme matches the OS; record which one.
+   - Click the toggle to Dark → `<html data-theme="dark">`, `localStorage.theme = "dark"`, dark colors on body, header, cards, pagination, search, footer; screenshot.
+   - Reload → stays dark, no light flash (check `data-theme` right after load); screenshot.
+   - Click to Light → light; reload → stays light; screenshot.
+   - Toast in the dark theme: replace `fetch` with an error → dark toast; restore `fetch`.
+   - Up button and current-page button: white text on red in both themes.
+   - Screenshot at 360 px (iframe): toggle does not overlap the logo.
+   - Read the console and report every error and warning.
+3. No unit tests: the project has no test runner, and adding one would be a new dependency.
+
+Not proven by these checks: the "follow the OS" path for the opposite OS setting (I cannot change the OS theme; I can only check one value), Safari/Firefox, real mobile devices, screen readers.
+
+Decisions not specified by you:
+- If the OS theme changes while the page is open and no choice is saved, the page does not switch live; it applies on the next load. Keeps the code small.
+- No animated color transition on switch.
+
+No commit until you ask.
+
+### Code review
+
+`/code-review` знайшов 8 зауважень. Рішення щодо кожного ухвалив користувач.
+
+1. **Слабке кільце фокуса в полі пошуку в темній темі** (`src/components/ui/SearchInput/SearchInput.module.scss`). Кільце кольору `$color-accent-soft` має контраст 1.19 з фоном. Claude уточнив: при фокусі рамка поля стає червоною, а у світлій темі кільце теж слабке (1.23). Рішення: виправити, збільшити контраст і додати ховер.
+2. **Контур таблетки в темній темі майже не видно** (`src/components/ui/ThemeToggle/ThemeToggle.module.scss`). Контур кольору тіні має контраст 1.21. Рішення: виправити, зробити контур помітнішим.
+3. **Перемикач не відповідає плану, а назва суперечить підказці** (`src/components/ui/ThemeToggle/ThemeToggle.tsx`). Claude відхилив частину про план: таблетку просив користувач. Частина про назву правдива: `aria-label` «Dark theme» і `title` «Switch to light theme» звучать суперечливо. Рішення: прибрати `title`.
+4. **Запис у localStorage всередині функції `setTheme`** (`src/hooks/useTheme.ts`). StrictMode викликає її двічі. Рішення: винести запис з функції оновлення.
+5. **Вкладки не синхронізуються** (`src/hooks/useTheme.ts`). Немає слухача події `storage`. Рішення: лишити як є.
+6. **Ключ `'theme'` продубльовано в `index.html`.** Зв'язок із `src/utils/theme.ts` тримається лише на коментарях. Рішення: лишити як є.
+7. **`SunIcon` і `MoonIcon` визначено в `ThemeToggle.tsx`**, а не в окремих папках, як вимагає CLAUDE.md. Рішення: зробити з них звичайні JSX-константи всередині файлу.
+8. **Білий текст на червоному має контраст 3.49 замість 4.5** (кнопка поточної сторінки, Retry, Up). Так було до цієї функції. Рішення: лишити як є.
+
+### After review
+
+- Стягнути зміни з `main` і поправити конфлікти.
+- Зробити перемикач таблеткою, міні-слайдером, де видно і сонце, і місяць, і який плавно перемикається на обрану тему.
+- Пояснити, чи потрібен stash `feature3-theme`.
+- Видалити stash `feature3-theme`.
+- Виправити зауваження рев'ю 1: збільшити контраст фокуса в полі пошуку і додати ховер.
+- Виправити зауваження рев'ю 2: зробити контур таблетки помітнішим.
+- Виправити зауваження рев'ю 3: прибрати `title`.
+- Виправити зауваження рев'ю 4: винести запис з функції оновлення, щоб не було подвійних записів.
+- Виправити зауваження рев'ю 7: зробити іконки звичайними JSX-константами всередині файлу.
+- Лишити як є зауваження рев'ю 5, 6 і 8.
+
+### Browser check
+
+Інструмент: Claude in Chrome, сторінка http://localhost:5173. ОС у темному режимі. «Клік (JS)» означає програмний клік через JavaScript. «Клік мишею» означає справжній клік. «Перевірив (JS)» означає, що значення прочитано через JavaScript.
+
+**Перша версія (кругла кнопка, `main` без пошуку)**
+- Видалив (JS) збережену тему, перезавантажив → темна тема, `data-theme="dark"`, у `localStorage` нічого немає; скриншот підтвердив.
+- Клік мишею по сонцю → світла тема, `localStorage.theme = "light"`.
+- Перезавантажив → тема лишилась світла; скриншот підтвердив.
+- Клік мишею по місяцю → темна тема, `localStorage.theme = "dark"`.
+- Перезавантажив → тема лишилась темна.
+- Перевірив (JS) контраст у темній темі → основний текст 13.1, сірий текст 6.3–7.2, білий на червоному 3.49.
+- Перевірив (JS) DOM → поля пошуку немає; з'ясувалось, що гілку перемкнули на `main` без пошуку.
+
+**Після злиття з `main`**
+- Видалив (JS) збережену тему, перезавантажив → темна тема, поле пошуку темне.
+- Клік мишею → світла тема; перезавантажив → лишилась світла; скриншот підтвердив.
+- Клік мишею → темна тема; перезавантажив → лишилась темна.
+- Ввів `tle` у темній темі → squirtle, wartortle, stantler, grotle, crustle та інші картки; скриншот підтвердив.
+- Підмінив `fetch` на мережеву помилку, клік (JS) «Next →» → темне сповіщення «Network error…», Retry з білим текстом на червоному; скриншот показав, що сповіщення закриває перемикач.
+- Повернув `fetch`, клік (JS) Retry → картки знову видно.
+- iframe 320 і 360 px → перемикач не перекриває лого, горизонтального скролу немає; скриншот 360 px підтвердив.
+- Консоль → тільки службові повідомлення Vite і React DevTools, помилок немає.
+
+**Таблетка**
+- Перезавантажив → темна тема, повзунок під місяцем, `role="switch"`, `aria-checked="true"`; скриншот підтвердив.
+- Клік (JS) → світла тема; позиція повзунка за 0–300 мс: 32 → 30.2 → 19.6 → 6.0 → 0 px; скриншот: повзунок під червоним сонцем.
+- Клік мишею → темна тема; перезавантажив → лишилась темна, повзунок одразу на місці, 0 анімацій.
+- Клік мишею → світла тема; перезавантажив → лишилась світла.
+- iframe 320 і 360 px → таблетка не перекриває лого, горизонтального скролу немає; скриншот 360 px підтвердив.
+- Tab на перемикач → червона рамка фокуса; Space → темна тема; скриншот підтвердив.
+- Перезавантажив, консоль → тільки службові повідомлення, помилок немає.
+
+**Виправлення після рев'ю**
+- Перевірив (JS) кнопку → `title` немає, `aria-label` «Dark theme», контур `#6b7489`.
+- Два кліки мишею за координатами з попередньої сесії → тема не змінилась, записів у `localStorage` немає; кліки не влучили в кнопку.
+- Клік (JS) → світла тема, 1 запис; `elementFromPoint` у центрі кнопки показав саму кнопку.
+- Клік мишею в центр кнопки → темна тема, 1 запис; скриншот: контур таблетки помітний.
+- Навів мишу на поле пошуку в темній темі → рамка `#6b7489`; скриншот підтвердив.
+- Tab на поле пошуку в темній темі → червона рамка і червоне кільце 2 px з відступом 2 px; скриншот підтвердив.
+- Клік мишею → світла тема; разом 3 записи на 3 кліки (1 JS і 2 мишею); скриншот: контур таблетки помітний.
+- Навів мишу на поле пошуку у світлій темі → рамка `#8b93a1`; скриншот підтвердив.
+- Tab на поле пошуку у світлій темі → червона рамка і червоне кільце; скриншот підтвердив.
+- Перезавантажив → тема лишилась світла; консоль → тільки службові повідомлення, помилок немає.

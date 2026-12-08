@@ -2,6 +2,7 @@
 @use '../../../styles/mixins' as *;
 
 .header {
+  position: relative;
   display: flex;
   justify-content: center;
   padding: $space-md;
@@ -33,5 +34,17 @@
 
   @include desktop {
     height: 80px;
+  }
+}
+
+// The toggle sits at the right edge so the logo stays centered.
+.headerActions {
+  position: absolute;
+  top: 50%;
+  right: $space-md;
+  transform: translateY(-50%);
+
+  @include tablet {
+    right: $space-lg;
   }
 }

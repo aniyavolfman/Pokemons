@@ -1,0 +1,15 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.emptyState {
+  padding: $space-xxl $space-md;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-muted;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  @include tablet {
+    font-size: $font-size-lg;
+  }
+}

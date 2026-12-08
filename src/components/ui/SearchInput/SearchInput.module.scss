@@ -1,0 +1,40 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.searchInput {
+  width: 100%;
+  margin-bottom: $space-lg;
+
+  @include tablet {
+    max-width: 420px;
+    margin-bottom: $space-xl;
+  }
+}
+
+.searchInputLabel {
+  @include visually-hidden;
+}
+
+.searchInputField {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 $space-md;
+  font: inherit;
+  font-size: $font-size-md;
+  color: $color-text;
+  background-color: $color-surface;
+  border: 1px solid $color-shadow-hover;
+  border-radius: $radius-md;
+  box-shadow: 0 2px 8px $color-shadow;
+  transition: border-color $transition-fast;
+
+  &::placeholder {
+    color: $color-text-muted;
+  }
+
+  &:focus-visible {
+    border-color: $color-accent;
+    outline: 2px solid $color-accent-soft;
+    outline-offset: 0;
+  }
+}

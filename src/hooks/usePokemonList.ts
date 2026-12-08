@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Pokemon } from '../types/pokemon';
 import { fetchPokemonPage } from '../utils/pokemonApi';
-import { toErrorMessage } from '../utils/pokemonApiError';
-
-export interface LoadError {
-  /** Unique for every failed request, so each failure gets its own notification. */
-  id: string;
-  message: string;
-}
+import { createLoadError, type LoadError } from '../utils/loadError';
 
 interface PokemonListState {
   pokemons: Pokemon[];
@@ -24,9 +18,6 @@ interface LoadedResult {
   totalCount: number;
   error: LoadError | null;
 }
-
-let errorSequence = 0;
-const nextErrorId = (): string => `pokemon-load-error-${++errorSequence}`;
 
 export const usePokemonList = (page: number): PokemonListState => {
   const [attempt, setAttempt] = useState(0);
@@ -46,7 +37,7 @@ export const usePokemonList = (page: number): PokemonListState => {
           attempt,
           pokemons: [],
           totalCount: prev?.totalCount ?? 0,
-          error: { id: nextErrorId(), message: toErrorMessage(error) },
+          error: createLoadError(error),
         }));
       });
 
